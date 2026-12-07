@@ -1,5 +1,50 @@
 import {createDiary, weightedMean} from './diary.js';
 const mobile = typeof window.Phone !== 'undefined';
+const hosted = location.origin === 'https://aybzyy.github.io';
+const localOrigin = 'http://127.0.0.1:4317';
+let connection, bridge, activeRequest;
+function clearConnection() {
+  bridge?.close();
+  bridge = null;
+  if (activeRequest) activeRequest.reject(new Error('Połączenie z komputerem zostało zamknięte.'));
+}
+window.addEventListener('message', event => {
+  if (!hosted || event.origin !== localOrigin || event.source !== connection ||
+      event.data !== 'librusplus-connect' || !event.ports[0]) return;
+  clearConnection();
+  bridge = event.ports[0];
+  bridge.onmessage = ({data:reply}) => {
+    if (reply.id !== activeRequest?.id) return;
+    if (reply.error) activeRequest.reject(new Error(reply.error));
+    else activeRequest.resolve(reply.result);
+  };
+  action('feed');
+});
+function hostedRequest(path) {
+  if (!bridge || connection?.closed) {
+    clearConnection();
+    if (path === 'login') {
+      connection = window.open(localOrigin + '/connect','librusplus-connect','width=560,height=520');
+      if (!connection) throw new Error('Zezwól na otwieranie okna połączenia i spróbuj ponownie.');
+      return {state:'connecting'};
+    }
+    return {state:'offline'};
+  }
+  return new Promise((resolve,reject) => {
+    const id = ++sequence;
+    const timeout = setTimeout(() => {
+      clearConnection();
+      connection = null;
+    },45000);
+    function finish(callback,value) {
+      clearTimeout(timeout);
+      activeRequest = null;
+      callback(value);
+    }
+    activeRequest = {id,resolve:v => finish(resolve,v),reject:e => finish(reject,e)};
+    bridge.postMessage({id,path});
+  });
+}
 let mobileSync = createDiary(), sequence = 0;
 const pending = new Map();
 window.phoneResult = (id, result, error) => {
@@ -16,6 +61,7 @@ function mobileRead(endpoint) {
   });
 }
 async function request(path) {
+  if (hosted) return hostedRequest(path);
   if (mobile) {
     if (path === 'login') { Phone.login(); return {state:'waiting'}; }
     if (path === 'logout') { Phone.logout(); mobileSync = createDiary(); return {state:'offline'}; }
@@ -59,7 +105,7 @@ function render() {
   const online = data.state === 'online';
   el('heading').textContent = online && data.name ? 'Cześć, ' + data.name + '!' : 'Pulpit ucznia';
   el('login').hidden = online;
-  el('login').textContent = data.state === 'waiting' ? 'Otwórz logowanie ponownie' : 'Zaloguj przez LIBRUS';
+  el('login').textContent = hosted && (!bridge || connection?.closed) ? 'Połącz z komputerem' : data.state === 'waiting' ? 'Otwórz logowanie ponownie' : 'Zaloguj przez LIBRUS';
   el('refresh').hidden = !online;
   el('logout').hidden = data.state === 'offline';
   el('notify').hidden = !online || (mobile ? Phone.backgroundEnabled() : !('Notification' in window) || Notification.permission !== 'default');
@@ -113,7 +159,7 @@ async function action(path) {
         try { new Notification('LibrusPlus',{body:'Nowe aktualizacje w dzienniku: ' + count,tag:'librusplus'}); } catch {}
       }
     } else {
-      el('status').textContent = result.state === 'waiting' ? 'Dokończ logowanie w oknie LIBRUS i pozostaw je otwarte. Panel pobierze dane automatycznie.' : 'Konto rozłączone';
+      el('status').textContent = result.state === 'connecting' ? 'Potwierdź połączenie w lokalnym oknie. Jeśli się nie otwiera, rozwiń instrukcję powyżej.' : result.state === 'waiting' ? 'Dokończ logowanie w oknie LIBRUS i pozostaw je otwarte. Panel pobierze dane automatycznie.' : 'Konto rozłączone';
     }
   } catch (e) {
     el('status').textContent = e.message || 'Błąd połączenia z lokalnym serwerem.';
@@ -140,6 +186,7 @@ for (const tab of document.querySelectorAll('[data-filter]')) tab.onclick = () =
 for (const id of ['subject','category','semester']) el(id).onchange = render;
 el('interval').value = ['30','60','300'].includes(localStorage.interval) ? localStorage.interval : '60';
 el('interval').onchange = () => { localStorage.interval = el('interval').value; action('feed'); };
+el('setup').hidden = !hosted;
 el('apk').hidden = mobile;
 window.refreshDiary = () => action('feed');
 window.addEventListener('online',window.refreshDiary);
