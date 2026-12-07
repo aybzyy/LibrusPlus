@@ -24,7 +24,7 @@ function hostedRequest(path) {
   if (!bridge || connection?.closed) {
     clearConnection();
     if (path === 'login') {
-      connection = window.open(localOrigin + '/connect','librusplus-connect','width=560,height=520');
+      connection = window.open(localOrigin + '/#connect','librusplus-connect','width=560,height=520');
       if (!connection) throw new Error('Zezwól na otwieranie okna połączenia i spróbuj ponownie.');
       return {state:'connecting'};
     }
@@ -183,13 +183,37 @@ for (const tab of document.querySelectorAll('[data-filter]')) tab.onclick = () =
   for (const other of document.querySelectorAll('[data-filter]')) other.setAttribute('aria-pressed',String(other === tab));
   render();
 };
-for (const id of ['subject','category','semester']) el(id).onchange = render;
-el('interval').value = ['30','60','300'].includes(localStorage.interval) ? localStorage.interval : '60';
-el('interval').onchange = () => { localStorage.interval = el('interval').value; action('feed'); };
-el('setup').hidden = !hosted;
-el('apk').hidden = mobile;
-window.refreshDiary = () => action('feed');
-window.addEventListener('online',window.refreshDiary);
-document.addEventListener('visibilitychange',() => { if (!document.hidden) action('feed'); });
-render();
-action('feed');
+if (location.origin === localOrigin && location.hash === '#connect') {
+  document.title = 'Połączenie · LibrusPlus';
+  el('heading').textContent = 'Połącz panel';
+  el('subtitle').textContent = 'Udostępnij oceny i ogłoszenia otwartej karcie LibrusPlus w domenie aybzyy.github.io.';
+  document.querySelector('.columns').hidden = true;
+  el('login').textContent = 'Zezwól na połączenie';
+  el('status').textContent = 'Pozostaw to okno otwarte podczas korzystania z publicznej strony.';
+  el('login').disabled = !window.opener;
+  el('login').onclick = () => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = async ({data}) => {
+      if (!data || !['feed','login','logout'].includes(data.path)) return;
+      try {
+        channel.port1.postMessage({id:data.id,result:await request(data.path)});
+      } catch (e) {
+        channel.port1.postMessage({id:data.id,error:e.message});
+      }
+    };
+    window.opener.postMessage('librusplus-connect','https://aybzyy.github.io',[channel.port2]);
+    el('login').disabled = true;
+    el('status').textContent = 'Wróć do publicznej strony i wybierz „Zaloguj przez LIBRUS”.';
+  };
+} else {
+  for (const id of ['subject','category','semester']) el(id).onchange = render;
+  el('interval').value = ['30','60','300'].includes(localStorage.interval) ? localStorage.interval : '60';
+  el('interval').onchange = () => { localStorage.interval = el('interval').value; action('feed'); };
+  el('setup').hidden = !hosted;
+  el('apk').hidden = mobile;
+  window.refreshDiary = () => action('feed');
+  window.addEventListener('online',window.refreshDiary);
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) action('feed'); });
+  render();
+  action('feed');
+}

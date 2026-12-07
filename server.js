@@ -7,7 +7,6 @@ const port = Number(process.env.PORT || 4317);
 const origin = 'http://127.0.0.1:' + port;
 const gateway = 'https://synergia.librus.pl/gateway/api/2.0/';
 const assets = new Map([
-  ['/connect',['../bridge/index.html','text/html']], ['/connect.js',['../bridge/connect.js','text/javascript']],
   ['/LibrusPlus.apk',['LibrusPlus.apk','application/vnd.android.package-archive']], ['/diary.js',['diary.js','text/javascript']], ['/', ['index.html', 'text/html']], ['/app.js', ['app.js', 'text/javascript']],
   ['/style.css', ['style.css', 'text/css']]
 ]);
