@@ -2,9 +2,9 @@
 
 LibrusPlus to niezależny panel ucznia dla dziennika LIBRUS Synergia. Pokazuje ostatnie oceny i ogłoszenia, pozwala przeglądać oceny według przedmiotu i informuje o zmianach. Możesz używać go na komputerze lub jako samodzielnej aplikacji na Androida.
 
-**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.0.0](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
+**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.1.0](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
 
-**[Otwórz stronę LibrusPlus](https://aybzyy.github.io/LibrusPlus/)**. Na komputerze uruchom aktualny lokalny serwer, kliknij **Połącz z komputerem** i zatwierdź dostęp w jego oknie. Następnie wybierz **Zaloguj przez LIBRUS** na stronie.
+**[Otwórz stronę LibrusPlus](https://aybzyy.github.io/LibrusPlus/)**. Na komputerze uruchom aktualny lokalny serwer, wybierz **Otwórz mój dziennik**. Panel i oceny otwierają się pod adresem lokalnym.
 
 ## Na telefonie
 
@@ -22,7 +22,7 @@ npm run setup:browser
 npm start
 ```
 
-Otwórz [panel lokalny](http://127.0.0.1:4317/), kliknij **Zaloguj przez LIBRUS** i dokończ logowanie w oknie Chromium. Pozostaw okno sesji i kartę panelu otwarte. Jeśli na Linuksie brakuje bibliotek Chromium, na dystrybucji obsługiwanej przez Playwright możesz je doinstalować poleceniem `npx playwright install-deps chromium`.
+Otwórz [panel lokalny](http://127.0.0.1:4317/), kliknij **Zaloguj przez LIBRUS** i dokończ logowanie w oknie Chromium. Po pierwszej synchronizacji możesz zamknąć okno logowania. Pozostaw kartę panelu otwartą, jeśli chcesz otrzymywać powiadomienia na komputerze. Jeśli na Linuksie brakuje bibliotek Chromium, na dystrybucji obsługiwanej przez Playwright możesz je doinstalować poleceniem `npx playwright install-deps chromium`.
 
 ## Praca z dziennikiem
 
@@ -41,6 +41,8 @@ Android planuje sprawdzanie ocen w tle w odstępach od 15 minut. Pierwsze sprawd
 
 Logowanie odbywa się w oknie LIBRUS. Wersja komputerowa uruchamia serwer dostępny pod adresem zwrotnym i korzysta z osobnej sesji Chromium. Wersja mobilna przechowuje sesję na urządzeniu. **Rozłącz konto** kończy sesję panelu, a na telefonie wyłącza też sprawdzanie ocen w tle.
 
+Po pierwszej udanej synchronizacji panel zapamiętuje sesję. Na komputerze pliki sesji w `~/.librusplus/sessions` są szyfrowane AES-GCM. Klucz znajduje się w ciasteczku HttpOnly używanego profilu przeglądarki. Na Androidzie dodatkowa kopia sesji API jest szyfrowana kluczem z Android Keystore. Panel nie zapisuje hasła. Sesja może wygasnąć wcześniej po stronie LIBRUS. Publiczna strona otwiera lokalny panel bez przekazywania jej ocen. Na współdzielonym urządzeniu wybierz **Rozłącz konto** po zakończeniu pracy.
+
 Projekt korzysta z nieoficjalnej integracji z Synergią. Dostępne dane zależą od uprawnień konta i aktualnego działania usługi. W zgłoszeniach błędów pomiń dane ucznia, login, hasło, pliki cookies i treść prywatnych wpisów.
 
 ## Kod i kompilacja
@@ -52,3 +54,13 @@ Projekt korzysta z nieoficjalnej integracji z Synergią. Dostępne dane zależą
 | [android/](android/) | Kod aplikacji Android, synchronizacja w tle i skrypt kompilacji |
 
 Własny APK zbudujesz na Linuksie z JDK 21, Android SDK Platform 35 i Build Tools 35.0.0. Ustaw `ANDROID_HOME` na katalog SDK i uruchom `./android/build.sh`. Wynikiem jest `public/LibrusPlus.apk`. Skrypt podpisuje pakiet kluczem deweloperskim. Zachowaj swój klucz poza repozytorium i używaj go do podpisywania kolejnych aktualizacji swojej kompilacji.
+
+## Szczegóły wpisów
+
+Kliknij ocenę lub ogłoszenie, aby zobaczyć jego opis, autora i daty dostępne w Synergii. Zakładka **Wiadomości** pokazuje skrzynkę odbiorczą, nadawcę, treść, datę wysłania i nazwy załączników. Otwarcie wiadomości pobiera jej szczegóły. Przycisk **Starsze wiadomości** wczytuje kolejną stronę.
+
+Zakładka **Frekwencja** grupuje zarejestrowane wpisy według rodzaju i pokazuje datę, przedmiot oraz numer lekcji. Procent dotyczy wpisów udostępnionych przez API i jest wyświetlany, gdy zawierają sklasyfikowane obecności. Przy samych wyjątkach od obecności aplikacja pokazuje liczby wpisów.
+
+## Licencja
+
+© 2026 aybzyy i współtwórcy LibrusPlus. Własny kod, dokumentacja i ikona aplikacji są dostępne na [licencji MIT](LICENSE). [Autorstwo, znaki i licencje zależności](THIRD_PARTY_NOTICES.md).

@@ -14,9 +14,9 @@ public class Watch extends JobService {
         new Thread(() -> {
             boolean retry = false;
             try {
-                JSONObject me = DiaryApi.read("Me").getJSONObject("Me");
+                JSONObject me = DiaryApi.read(Watch.this,"Me").getJSONObject("Me");
                 String account = me.getJSONObject("Account").getString("UserId")+"-"+me.getJSONObject("User").optString("FirstName");
-                JSONArray grades = DiaryApi.read("Grades").getJSONArray("Grades");
+                JSONArray grades = DiaryApi.read(Watch.this,"Grades").getJSONArray("Grades");
                 Set<String> now = new HashSet<>();
                 for (int i=0;i<grades.length();i++) {
                     JSONObject g = grades.getJSONObject(i);

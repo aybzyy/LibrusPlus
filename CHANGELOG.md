@@ -1,5 +1,13 @@
 # Historia zmian
 
+## 1.1.0 · 7 grudnia 2026
+
+- Skrzynka odbiorcza z treścią wiadomości, szczegóły ocen i ogłoszeń oraz rejestr frekwencji.
+- Własna ikona L+ i licencja MIT.
+- Wznawianie ważnej sesji po ponownym otwarciu panelu lub aplikacji Android.
+- Zaszyfrowany zapis sesji na urządzeniu i usunięcie go po rozłączeniu konta.
+- Osobna sesja dla każdego profilu przeglądarki. Strona publiczna otwiera panel lokalny bez odbierania ocen.
+
 ## 1.0.0 · 7 grudnia 2026
 
 Pierwsza wersja panelu na komputer i Androida 8+.

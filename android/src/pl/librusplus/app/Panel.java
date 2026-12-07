@@ -39,8 +39,8 @@ public class Panel extends Activity {
                 String url = req.getUrl().toString();
                 if (url.startsWith(HOME)) {
                     String file = url.substring(HOME.length());
-                    if (Arrays.asList("index.html","style.css","app.js","diary.js").contains(file)) {
-                        String mime = file.endsWith(".js") ? "text/javascript" : file.endsWith(".css") ? "text/css" : "text/html";
+                    if (Arrays.asList("index.html","style.css","app.js","diary.js","icon.svg").contains(file)) {
+                        String mime = file.endsWith(".svg") ? "image/svg+xml" : file.endsWith(".js") ? "text/javascript" : file.endsWith(".css") ? "text/css" : "text/html";
                         try { return new WebResourceResponse(mime,"UTF-8",getAssets().open(file)); }
                         catch (Exception ignored) {}
                     }
@@ -64,7 +64,8 @@ public class Panel extends Activity {
             getSystemService(JobScheduler.class).cancel(Watch.JOB);
             getSharedPreferences("watch",0).edit().clear().commit();
             getPreferences(0).edit().clear().apply();
-            CookieManager.getInstance().removeAllCookies(null);
+            Session.clear(Panel.this);
+            CookieManager.getInstance().removeAllCookies(done -> CookieManager.getInstance().flush());
             WebStorage.getInstance().deleteAllData();
         }); }
         @JavascriptInterface public boolean backgroundEnabled() {
@@ -78,7 +79,7 @@ public class Panel extends Activity {
         @JavascriptInterface public void read(int id,String endpoint) {
             pool.execute(() -> {
                 String result = "null", error = "null";
-                try { result = DiaryApi.read(endpoint).toString(); }
+                try { result = DiaryApi.read(Panel.this,endpoint).toString(); }
                 catch (Exception e) { error = JSONObject.quote("LOGIN".equals(e.getMessage()) ? "LOGIN" : "Nie udało się odczytać danych z LIBRUS."); }
                 String js = "window.phoneResult("+id+","+result+","+error+")";
                 runOnUiThread(() -> { if (!isDestroyed()) panel.evaluateJavascript(js,null); });
@@ -97,6 +98,7 @@ public class Panel extends Activity {
     }
     private void openLogin() {
         if (loginBox != null) return;
+        Session.clear(this);
         getPreferences(0).edit().putBoolean("started",true).apply();
         panel.setVisibility(View.GONE);
         loginBox = new LinearLayout(this);
