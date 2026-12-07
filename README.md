@@ -4,6 +4,8 @@ LibrusPlus to niezależny panel ucznia dla dziennika LIBRUS Synergia. Pokazuje o
 
 **[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.0.0](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
 
+**[Otwórz stronę LibrusPlus](https://aybzyy.github.io/LibrusPlus/)**. Na komputerze uruchom aktualny lokalny serwer, kliknij **Połącz z komputerem** i zatwierdź dostęp w jego oknie. Następnie wybierz **Zaloguj przez LIBRUS** na stronie.
+
 ## Na telefonie
 
 1. Pobierz i otwórz plik `LibrusPlus.apk`. Jeśli Android zapyta o instalację z tego źródła, sprawdź nazwę pobranego pliku i potwierdź instalację.
