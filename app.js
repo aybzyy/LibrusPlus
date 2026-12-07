@@ -1,50 +1,7 @@
-import {createDiary, weightedMean} from './diary.js';
+import {createDiary, inboxItems, weightedMean} from './diary.js';
 const mobile = typeof window.Phone !== 'undefined';
 const hosted = location.origin === 'https://aybzyy.github.io';
 const localOrigin = 'http://127.0.0.1:4317';
-let connection, bridge, activeRequest;
-function clearConnection() {
-  bridge?.close();
-  bridge = null;
-  if (activeRequest) activeRequest.reject(new Error('Połączenie z komputerem zostało zamknięte.'));
-}
-window.addEventListener('message', event => {
-  if (!hosted || event.origin !== localOrigin || event.source !== connection ||
-      event.data !== 'librusplus-connect' || !event.ports[0]) return;
-  clearConnection();
-  bridge = event.ports[0];
-  bridge.onmessage = ({data:reply}) => {
-    if (reply.id !== activeRequest?.id) return;
-    if (reply.error) activeRequest.reject(new Error(reply.error));
-    else activeRequest.resolve(reply.result);
-  };
-  action('feed');
-});
-function hostedRequest(path) {
-  if (!bridge || connection?.closed) {
-    clearConnection();
-    if (path === 'login') {
-      connection = window.open(localOrigin + '/#connect','librusplus-connect','width=560,height=520');
-      if (!connection) throw new Error('Zezwól na otwieranie okna połączenia i spróbuj ponownie.');
-      return {state:'connecting'};
-    }
-    return {state:'offline'};
-  }
-  return new Promise((resolve,reject) => {
-    const id = ++sequence;
-    const timeout = setTimeout(() => {
-      clearConnection();
-      connection = null;
-    },45000);
-    function finish(callback,value) {
-      clearTimeout(timeout);
-      activeRequest = null;
-      callback(value);
-    }
-    activeRequest = {id,resolve:v => finish(resolve,v),reject:e => finish(reject,e)};
-    bridge.postMessage({id,path});
-  });
-}
 let mobileSync = createDiary(), sequence = 0;
 const pending = new Map();
 window.phoneResult = (id, result, error) => {
@@ -61,7 +18,10 @@ function mobileRead(endpoint) {
   });
 }
 async function request(path) {
-  if (hosted) return hostedRequest(path);
+  if (hosted) {
+    if (path === 'login') location.assign(localOrigin);
+    return {state:'offline'};
+  }
   if (mobile) {
     if (path === 'login') { Phone.login(); return {state:'waiting'}; }
     if (path === 'logout') { Phone.logout(); mobileSync = createDiary(); return {state:'offline'}; }
@@ -79,6 +39,71 @@ let data = {state:'offline'}, filter = 'all', busy = false, timer;
 const clock = new Intl.DateTimeFormat('pl-PL',{hour:'2-digit',minute:'2-digit'});
 el('today').textContent = new Intl.DateTimeFormat('pl-PL',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
 
+const labels = {grade:'Ocena',notice:'Ogłoszenie',attendance:'Frekwencja',message:'Wiadomość'};
+let page = 1, older = [], reachedEnd = false;
+function details(endpoint) {
+  return mobile ? mobileRead(endpoint) : request('detail/'+endpoint);
+}
+function plain(content) {
+  // Template content stays inert, including images and embedded frames.
+  const template = document.createElement('template');
+  template.innerHTML = String(content || '').replace(/<br\s*\/?>|<\/(p|div)>/gi,'\n');
+  template.content.querySelectorAll('script,style').forEach(node => node.remove());
+  return template.content.textContent.trim();
+}
+function decode(value) {
+  if (!value) return '';
+  try { return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(value),c => c.charCodeAt(0))); }
+  catch { return value; }
+}
+let opened = 0;
+async function showItem(item) {
+  const ticket = ++opened;
+  const dialog = el('detail');
+  el('detailTitle').textContent = item.type === 'grade' ? item.title + ' · ' + item.value : item.title;
+  el('fields').replaceChildren();
+  const fields = [['Rodzaj',labels[item.type]],['Dodano',item.date],['Osoba',item.sender],['Kategoria',item.category],
+    ['Waga',item.weight],['Semestr',item.semester],['Data oceny',item.gradeDate],['Od',item.start],['Do',item.end],
+    ['Data lekcji',item.lessonDate],['Lekcja',item.lessonNo],['Przedmiot',item.subjectName],['Odczytano',item.readDate]];
+  for (const [label,value] of fields) if (value != null && value !== '') {
+    const term = document.createElement('dt'), definition = document.createElement('dd');
+    term.textContent = label;
+    definition.textContent = value;
+    el('fields').append(term,definition);
+  }
+  el('body').textContent = 'Wczytywanie…';
+  if (!dialog.open) dialog.showModal();
+  let body = plain(item.body || decode(item.encoded));
+  try {
+    if (item.type === 'message') {
+      const result = await details('Inbox/message/'+item.messageId);
+      body = plain(decode(result.data?.Message || result.data?.message)) || body;
+      const files = result.data?.attachments?.map(a => a.name).filter(Boolean);
+      if (files?.length) body += '\n\nZałączniki: ' + files.join(', ');
+    }
+    for (const c of item.comments || []) {
+      const text = c.text || (await details('Grades/Comments/'+c.id)).Comment?.Text;
+      if (text) body += '\n' + plain(text);
+    }
+  } catch { body += '\nNie udało się pobrać wszystkich szczegółów.'; }
+  if (ticket === opened) el('body').textContent = body.trim() || 'Brak dodatkowego opisu w dzienniku.';
+}
+el('detail').onclose = () => { opened++; };
+el('older').onclick = async () => {
+  const account = data.account;
+  el('older').disabled = true;
+  try {
+    const result = await details('Inbox/page/'+(page+1));
+    if (!Array.isArray(result.data)) throw new Error();
+    if (data.account !== account) return;
+    older.push(...inboxItems(result.data));
+    page++;
+    reachedEnd = result.data.length < 30;
+    render();
+  } catch { el('status').textContent = 'Nie udało się pobrać starszych wiadomości.'; }
+  finally { el('older').disabled = false; }
+};
+
 function list(target, items, empty) {
   target.replaceChildren();
   if (!items.length) {
@@ -88,13 +113,14 @@ function list(target, items, empty) {
     target.append(p);
   }
   for (const item of items) {
-    const row = document.createElement('div'), badge = document.createElement('span');
+    const row = document.createElement('button'), badge = document.createElement('span');
     const text = document.createElement('div'), title = document.createElement('strong'), date = document.createElement('small');
     row.className = 'row';
+    row.onclick = () => showItem(item);
     badge.className = 'mark';
-    badge.textContent = item.type === 'grade' ? item.value : '§';
+    badge.textContent = item.type === 'grade' ? item.value : ({notice:'§',message:'✉',attendance:'•'}[item.type]);
     title.textContent = item.title;
-    date.textContent = [item.type === 'grade' ? item.category || 'Ocena' : 'Ogłoszenie',item.type === 'grade' && item.counts ? 'waga ' + item.weight : '',item.date].filter(Boolean).join(' · ');
+    date.textContent = [item.type === 'grade' ? item.category || 'Ocena' : labels[item.type],item.type === 'grade' && item.counts ? 'waga ' + item.weight : '',item.date].filter(Boolean).join(' · ');
     text.append(title,date);
     row.append(badge,text);
     target.append(row);
@@ -105,7 +131,7 @@ function render() {
   const online = data.state === 'online';
   el('heading').textContent = online && data.name ? 'Cześć, ' + data.name + '!' : 'Pulpit ucznia';
   el('login').hidden = online;
-  el('login').textContent = hosted && (!bridge || connection?.closed) ? 'Połącz z komputerem' : data.state === 'waiting' ? 'Otwórz logowanie ponownie' : 'Zaloguj przez LIBRUS';
+  el('login').textContent = hosted ? 'Otwórz mój dziennik' : data.state === 'waiting' ? 'Otwórz logowanie ponownie' : 'Zaloguj przez LIBRUS';
   el('refresh').hidden = !online;
   el('logout').hidden = data.state === 'offline';
   el('notify').hidden = !online || (mobile ? Phone.backgroundEnabled() : !('Notification' in window) || Notification.permission !== 'default');
@@ -135,7 +161,20 @@ function render() {
       el('means').append(p);
     }
   }
-  list(el('feed'),visible,empty);
+  el('attendanceStats').hidden = !online || filter !== 'attendance';
+  if (filter === 'attendance') {
+    const counts = new Map();
+    for (const i of visible) counts.set(i.title,(counts.get(i.title) || 0)+1);
+    const present = visible.filter(i => i.presence === true).length;
+    const complete = present && visible.every(i => i.presence !== null);
+    const percent = complete ? 'Obecność wśród zarejestrowanych wpisów: ' + (100*present/visible.length).toLocaleString('pl',{maximumFractionDigits:1}) + '%. ' : '';
+    el('attendanceStats').textContent = percent + [...counts].map(([name,n]) => name+' · '+n).join('  /  ');
+  }
+  const firstPageCount = (data.items || []).filter(i => i.type === 'message').length;
+  el('older').hidden = filter !== 'message' || !online || firstPageCount < 30 || reachedEnd;
+  if (filter === 'message') visible = [...new Map([...older,...visible].map(i => [i.id,i])).values()].sort((a,b) => b.date.localeCompare(a.date));
+  const unavailable = online && ((filter === 'message' && !data.inboxAvailable) || (filter === 'attendance' && !data.attendanceAvailable));
+  list(el('feed'),visible,unavailable ? 'Ta część dziennika jest obecnie niedostępna.' : empty);
   list(el('alerts'),data.alerts || [],online ? 'Nowe oceny i ogłoszenia pojawią się tu po odświeżeniu.' : 'Połącz konto, aby śledzić nowe wpisy.');
 }
 
@@ -148,6 +187,11 @@ async function action(path) {
   try {
     const result = await request(path);
     const old = data;
+    if (old.account !== result.account || result.state !== 'online') {
+      older = []; page = 1; reachedEnd = false;
+      if (el('detail').open) el('detail').close();
+      el('body').textContent = ''; el('fields').replaceChildren(); el('detailTitle').textContent = '';
+    }
     data = result;
     render();
     if (result.state === 'online') {
@@ -159,7 +203,7 @@ async function action(path) {
         try { new Notification('LibrusPlus',{body:'Nowe aktualizacje w dzienniku: ' + count,tag:'librusplus'}); } catch {}
       }
     } else {
-      el('status').textContent = result.state === 'connecting' ? 'Potwierdź połączenie w lokalnym oknie. Jeśli się nie otwiera, rozwiń instrukcję powyżej.' : result.state === 'waiting' ? 'Dokończ logowanie w oknie LIBRUS i pozostaw je otwarte. Panel pobierze dane automatycznie.' : 'Konto rozłączone';
+      el('status').textContent = hosted ? 'Na komputerze otwórz swój lokalny dziennik. Na Androidzie pobierz APK.' : result.state === 'waiting' ? 'Dokończ logowanie w oknie LIBRUS i pozostaw je otwarte. Panel pobierze dane automatycznie.' : 'Konto rozłączone';
     }
   } catch (e) {
     el('status').textContent = e.message || 'Błąd połączenia z lokalnym serwerem.';
@@ -183,37 +227,13 @@ for (const tab of document.querySelectorAll('[data-filter]')) tab.onclick = () =
   for (const other of document.querySelectorAll('[data-filter]')) other.setAttribute('aria-pressed',String(other === tab));
   render();
 };
-if (location.origin === localOrigin && location.hash === '#connect') {
-  document.title = 'Połączenie · LibrusPlus';
-  el('heading').textContent = 'Połącz panel';
-  el('subtitle').textContent = 'Udostępnij oceny i ogłoszenia otwartej karcie LibrusPlus w domenie aybzyy.github.io.';
-  document.querySelector('.columns').hidden = true;
-  el('login').textContent = 'Zezwól na połączenie';
-  el('status').textContent = 'Pozostaw to okno otwarte podczas korzystania z publicznej strony.';
-  el('login').disabled = !window.opener;
-  el('login').onclick = () => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = async ({data}) => {
-      if (!data || !['feed','login','logout'].includes(data.path)) return;
-      try {
-        channel.port1.postMessage({id:data.id,result:await request(data.path)});
-      } catch (e) {
-        channel.port1.postMessage({id:data.id,error:e.message});
-      }
-    };
-    window.opener.postMessage('librusplus-connect','https://aybzyy.github.io',[channel.port2]);
-    el('login').disabled = true;
-    el('status').textContent = 'Wróć do publicznej strony i wybierz „Zaloguj przez LIBRUS”.';
-  };
-} else {
-  for (const id of ['subject','category','semester']) el(id).onchange = render;
-  el('interval').value = ['30','60','300'].includes(localStorage.interval) ? localStorage.interval : '60';
-  el('interval').onchange = () => { localStorage.interval = el('interval').value; action('feed'); };
-  el('setup').hidden = !hosted;
-  el('apk').hidden = mobile;
-  window.refreshDiary = () => action('feed');
-  window.addEventListener('online',window.refreshDiary);
-  document.addEventListener('visibilitychange',() => { if (!document.hidden) action('feed'); });
-  render();
-  action('feed');
-}
+for (const id of ['subject','category','semester']) el(id).onchange = render;
+el('interval').value = ['30','60','300'].includes(localStorage.interval) ? localStorage.interval : '60';
+el('interval').onchange = () => { localStorage.interval = el('interval').value; action('feed'); };
+el('setup').hidden = !hosted;
+el('apk').hidden = mobile;
+window.refreshDiary = () => action('feed');
+window.addEventListener('online',window.refreshDiary);
+document.addEventListener('visibilitychange',() => { if (!document.hidden) action('feed'); });
+render();
+action('feed');
