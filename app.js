@@ -112,16 +112,29 @@ function list(target, items, empty) {
     p.textContent = empty;
     target.append(p);
   }
+  let day;
   for (const item of items) {
+    const itemDay = (item.date || '').slice(0,10);
+    if (filter === 'all' && itemDay !== day && target === el('feed')) {
+      const group = document.createElement('h3');
+      group.className = 'day';
+      const parsed = new Date(itemDay+'T12:00:00');
+      group.textContent = Number.isFinite(parsed.getTime()) ? parsed.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'}) : 'Bez daty';
+      target.append(group);
+      day = itemDay;
+    }
     const row = document.createElement('button'), badge = document.createElement('span');
     const text = document.createElement('div'), title = document.createElement('strong'), date = document.createElement('small');
-    row.className = 'row';
+    row.className = 'row kind-' + item.type;
     row.onclick = () => showItem(item);
     badge.className = 'mark';
     badge.textContent = item.type === 'grade' ? item.value : ({notice:'§',message:'✉',attendance:'•'}[item.type]);
     title.textContent = item.title;
-    date.textContent = [item.type === 'grade' ? item.category || 'Ocena' : labels[item.type],item.type === 'grade' && item.counts ? 'waga ' + item.weight : '',item.date].filter(Boolean).join(' · ');
-    text.append(title,date);
+    date.textContent = [item.type === 'grade' ? item.category : item.sender || item.subjectName,item.type === 'grade' && item.counts ? 'waga ' + item.weight : '',item.date].filter(Boolean).join(' · ');
+    const kind = document.createElement('span');
+    kind.className = 'kind';
+    kind.textContent = labels[item.type];
+    text.append(kind,title,date);
     row.append(badge,text);
     target.append(row);
   }
@@ -129,7 +142,15 @@ function list(target, items, empty) {
 
 function render() {
   const online = data.state === 'online';
-  el('heading').textContent = online && data.name ? 'Cześć, ' + data.name + '!' : 'Pulpit ucznia';
+  const current = document.querySelector('[data-filter="'+filter+'"]');
+  el('heading').textContent = filter === 'all' ? (online && data.name ? 'Cześć, '+data.name+'!' : 'Pulpit ucznia') : current.textContent;
+  document.title = current.textContent + ' · LibrusPlus';
+  el('subtitle').textContent = {all:'Oceny, wiadomości i ogłoszenia w jednym dzienniku.',grade:'Oceny według przedmiotu, kategorii i semestru.',message:'Odebrane wiadomości z dziennika.',notice:'Komunikaty opublikowane przez szkołę.',attendance:'Obecności i nieobecności na lekcjach.',alerts:'Nowe i zmienione wpisy od pierwszej synchronizacji.',settings:'Zarządzaj kontem i częstotliwością odświeżania.'}[filter];
+  el('composePanel').hidden = filter !== 'message';
+  el('activity').hidden = ['alerts','settings'].includes(filter);
+  el('settings').hidden = filter !== 'settings';
+  el('notifications').hidden = filter !== 'alerts';
+  el('activityTitle').textContent = {all:'Najnowsze wpisy',grade:'Twoje oceny',notice:'Tablica ogłoszeń',message:'Skrzynka odbiorcza',attendance:'Rejestr frekwencji'}[filter] || '';
   el('login').hidden = online;
   el('login').textContent = hosted ? 'Otwórz mój dziennik' : data.state === 'waiting' ? 'Otwórz logowanie ponownie' : 'Zaloguj przez LIBRUS';
   el('refresh').hidden = !online;
@@ -174,7 +195,7 @@ function render() {
   el('older').hidden = filter !== 'message' || !online || firstPageCount < 30 || reachedEnd;
   if (filter === 'message') visible = [...new Map([...older,...visible].map(i => [i.id,i])).values()].sort((a,b) => b.date.localeCompare(a.date));
   const unavailable = online && ((filter === 'message' && !data.inboxAvailable) || (filter === 'attendance' && !data.attendanceAvailable));
-  list(el('feed'),visible,unavailable ? 'Ta część dziennika jest obecnie niedostępna.' : empty);
+  list(el('feed'),filter === 'all' ? visible.slice(0,12) : visible,unavailable ? 'Ta część dziennika jest obecnie niedostępna.' : empty);
   list(el('alerts'),data.alerts || [],online ? 'Nowe oceny i ogłoszenia pojawią się tu po odświeżeniu.' : 'Połącz konto, aby śledzić nowe wpisy.');
 }
 
@@ -213,6 +234,10 @@ async function action(path) {
     timer = setTimeout(() => action('feed'),data.state === 'waiting' ? 8000 : Number(el('interval').value)*1000);
   }
 }
+if (mobile) el('compose').onclick = event => {
+  event.preventDefault();
+  Phone.openMailbox();
+};
 el('refresh').onclick = () => action('feed');
 el('login').onclick = () => action('login');
 el('logout').onclick = () => action('logout');
@@ -222,11 +247,25 @@ el('notify').onclick = async () => {
   render();
   el('status').textContent = result === 'granted' ? 'Powiadomienia systemowe włączone.' : 'Włącz powiadomienia w ustawieniach przeglądarki.';
 };
-for (const tab of document.querySelectorAll('[data-filter]')) tab.onclick = () => {
-  filter = tab.dataset.filter;
-  for (const other of document.querySelectorAll('[data-filter]')) other.setAttribute('aria-pressed',String(other === tab));
+const navigation = [...document.querySelectorAll('[data-filter]')];
+function navigate() {
+  const selected = navigation.find(tab => tab.dataset.filter === location.hash.slice(1)) || navigation[0];
+  filter = selected.dataset.filter;
+  for (const tab of navigation) {
+    if (tab === selected) tab.setAttribute('aria-current','page');
+    else tab.removeAttribute('aria-current');
+  }
+  if (el('detail').open) el('detail').close();
   render();
+}
+for (const tab of navigation) tab.onclick = () => {
+  if (tab.dataset.filter !== filter) {
+    history.pushState(null,'','#'+tab.dataset.filter);
+    navigate();
+  }
 };
+window.addEventListener('popstate',navigate);
+window.addEventListener('hashchange',navigate);
 for (const id of ['subject','category','semester']) el(id).onchange = render;
 el('interval').value = ['30','60','300'].includes(localStorage.interval) ? localStorage.interval : '60';
 el('interval').onchange = () => { localStorage.interval = el('interval').value; action('feed'); };
@@ -235,5 +274,5 @@ el('apk').hidden = mobile;
 window.refreshDiary = () => action('feed');
 window.addEventListener('online',window.refreshDiary);
 document.addEventListener('visibilitychange',() => { if (!document.hidden) action('feed'); });
-render();
+navigate();
 action('feed');

@@ -3,3 +3,51 @@
 
 .columns[hidden]{display:none}
 button.row{width:100%;text-align:left;background:white;color:inherit;border-radius:4px}button.row:hover{background:#f4f8ef}dialog{border:1px solid #c8d6ca;border-radius:18px;width:min(34rem,90vw);padding:24px;color:#183d32;max-height:80vh;overflow:auto}dialog::backdrop{background:#152c2866}dialog form{text-align:right}dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px}dialog dt{color:#53695c}dialog dd{margin:0}#body{white-space:pre-wrap;overflow-wrap:anywhere}#attendanceStats{padding:10px 0;color:#30503b}
+
+/* Desktop navigation stays beside the current view. Mobile navigation scrolls independently. */
+.workspace {
+  max-width: 1280px;
+  margin: 28px auto;
+  padding: 0 32px;
+  display: grid;
+  grid-template-columns: 196px minmax(0,1fr);
+  align-items: start;
+  gap: 28px;
+}
+.workspace main {width:100%; min-width:0; padding:0}
+.navigation {
+  position: sticky; top:20px; display:grid; gap:5px;
+  padding:12px; border:1px solid #d5e0dc; border-radius:16px; background:white;
+}
+.navigation button {background:transparent; color:#38534d; text-align:left; font-weight:550}
+.navigation button:hover {background:#f0f5f2}
+.navigation button[aria-current=page] {background:#174d43; color:white}
+.hero {margin:0; padding:28px 34px; background:linear-gradient(112deg,#123e38,#21594c)}
+.hero h1 {font-size:clamp(2rem,4vw,3.35rem)}
+.columns {display:block}
+.card {box-shadow:0 6px 24px #26403608}
+[hidden] {display:none!important}
+.day {font-size:.92rem; color:#496058; margin:23px 0 9px; font-weight:650}
+.day:first-child {margin-top:0}
+button.row {
+  --ink:#285747; --tint:#e1f3ea;
+  display:flex; gap:14px; align-items:center; padding:14px 16px;
+  margin:8px 0; border:1px solid #dbe5e0; border-inline-start:4px solid var(--ink);
+  border-radius:10px; transition:background .15s ease;
+}
+button.kind-message {--ink:#35529d; --tint:#e8edff}
+button.kind-notice {--ink:#815315; --tint:#fcf0d7}
+button.kind-attendance {--ink:#74407c; --tint:#f5e8f7}
+button.row:hover {background:var(--tint)}
+.row .mark {background:var(--tint); color:var(--ink); min-width:44px}
+.row .kind {display:block; font-size:.78rem; color:var(--ink); font-weight:700}
+.row small {margin-top:3px; font-weight:450}
+@media (max-width:760px) {
+  .workspace {display:block; padding:0 16px; margin:12px auto}
+  .navigation {position:static; display:flex; overflow-x:auto; padding:6px; margin-bottom:12px; gap:2px}
+  .navigation button {flex:none; padding:9px 12px}
+  .hero {padding:24px}
+}
+#composePanel {margin-bottom:20px}
+.compose {display:inline-block;padding:10px 16px;border-radius:8px;color:white;background:#25477b;text-decoration:none;font-weight:650}
+#composePanel small {display:block;margin-top:8px;color:#465c56}
