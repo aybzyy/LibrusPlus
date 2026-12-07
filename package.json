@@ -1,0 +1,9 @@
+{
+  "name": "librus-plus",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.js", "setup:browser": "playwright install chromium" },
+  "dependencies": { "playwright": "^1.56.0" }
+}

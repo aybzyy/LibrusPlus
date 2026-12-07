@@ -1,0 +1,8 @@
+node_modules/
+.env*
+playwright-report/
+test-results/
+
+*.jks
+*.keystore
+local.properties

@@ -1,0 +1,14 @@
+# Historia zmian
+
+## 1.0.0 · 7 grudnia 2026
+
+Pierwsza wersja panelu na komputer i Androida 8+.
+
+- Wspólny widok najnowszych ocen i ogłoszeń z konta LIBRUS Synergia.
+- Filtrowanie ocen według przedmiotu, kategorii i semestru oraz orientacyjna średnia ważona.
+- Ręczne odświeżanie, trzy odstępy automatycznej synchronizacji i powiadomienia o zmianach.
+- Samodzielna aplikacja Android z opcjonalnym sprawdzaniem ocen w tle.
+
+### Zakres weryfikacji
+
+Sprawdzono pobieranie APK, podpis pakietu oraz filtrowanie i obliczanie średnich w przeglądarce na danych testowych. Logowanie na rzeczywistym koncie i dostarczanie powiadomień na fizycznym telefonie wymagają potwierdzenia.

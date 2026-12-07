@@ -1,0 +1,52 @@
+# LibrusPlus
+
+LibrusPlus to niezależny panel ucznia dla dziennika LIBRUS Synergia. Pokazuje ostatnie oceny i ogłoszenia, pozwala przeglądać oceny według przedmiotu i informuje o zmianach. Możesz używać go na komputerze lub jako samodzielnej aplikacji na Androida.
+
+**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.0.0](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
+
+## Na telefonie
+
+1. Pobierz i otwórz plik `LibrusPlus.apk`. Jeśli Android zapyta o instalację z tego źródła, sprawdź nazwę pobranego pliku i potwierdź instalację.
+2. Uruchom aplikację, wybierz **Zaloguj przez LIBRUS** i zaloguj się na stronie dziennika. Następnie wybierz **Wróć do panelu po zalogowaniu**.
+3. Aby otrzymywać informacje o zmianach ocen przy zamkniętym panelu, włącz powiadomienia systemowe. Telefon łączy się z dziennikiem bezpośrednio.
+
+## Na komputerze
+
+Potrzebujesz Node.js 22 lub nowszego, npm i środowiska graficznego. W katalogu projektu wykonaj kolejno poniższe polecenia.
+
+```bash
+npm ci
+npm run setup:browser
+npm start
+```
+
+Otwórz [panel lokalny](http://127.0.0.1:4317/), kliknij **Zaloguj przez LIBRUS** i dokończ logowanie w oknie Chromium. Pozostaw okno sesji i kartę panelu otwarte. Jeśli na Linuksie brakuje bibliotek Chromium, na dystrybucji obsługiwanej przez Playwright możesz je doinstalować poleceniem `npx playwright install-deps chromium`.
+
+## Praca z dziennikiem
+
+| Widok | Co możesz zrobić |
+| --- | --- |
+| Ostatnia aktywność | Przejrzeć najnowsze oceny i ogłoszenia w jednym miejscu. |
+| Oceny | Wybrać przedmiot, kategorię i semestr. Zobaczyć wagę wpisu i średnią dla wybranych ocen. |
+| Powiadomienia | Sprawdzić nowe wpisy i zmiany ocen wykryte od pierwszej synchronizacji. |
+| Odświeżanie | Pobrać dane ręcznie albo wybrać odstęp 30 sekund, minuty lub 5 minut przy otwartym panelu. |
+
+Średnia jest orientacyjna. Panel stosuje średnią ważoną ocen liczbowych, przyjmuje wagę 1, gdy dziennik nie podał wagi, i przelicza plus jako +0,5, a minus jako −0,25. Pomija wpisy opisowe oraz oceny oznaczone jako niewliczane lub klasyfikacyjne. Szkoła może stosować inne zasady.
+
+Android planuje sprawdzanie ocen w tle w odstępach od 15 minut. Pierwsze sprawdzenie ustala stan początkowy. Dostęp do sieci, ważność sesji i ustawienia baterii wpływają na czas dostarczenia powiadomienia.
+
+## Logowanie i prywatność
+
+Logowanie odbywa się w oknie LIBRUS. Wersja komputerowa uruchamia serwer dostępny pod adresem zwrotnym i korzysta z osobnej sesji Chromium. Wersja mobilna przechowuje sesję na urządzeniu. **Rozłącz konto** kończy sesję panelu, a na telefonie wyłącza też sprawdzanie ocen w tle.
+
+Projekt korzysta z nieoficjalnej integracji z Synergią. Dostępne dane zależą od uprawnień konta i aktualnego działania usługi. W zgłoszeniach błędów pomiń dane ucznia, login, hasło, pliki cookies i treść prywatnych wpisów.
+
+## Kod i kompilacja
+
+| Ścieżka | Zawartość |
+| --- | --- |
+| [public/](public/) | Wspólny interfejs, obliczanie średnich i pakiet APK |
+| [server.js](server.js) | Lokalny serwer Node.js i sesja Chromium |
+| [android/](android/) | Kod aplikacji Android, synchronizacja w tle i skrypt kompilacji |
+
+Własny APK zbudujesz na Linuksie z JDK 21, Android SDK Platform 35 i Build Tools 35.0.0. Ustaw `ANDROID_HOME` na katalog SDK i uruchom `./android/build.sh`. Wynikiem jest `public/LibrusPlus.apk`. Skrypt podpisuje pakiet kluczem deweloperskim. Zachowaj swój klucz poza repozytorium i używaj go do podpisywania kolejnych aktualizacji swojej kompilacji.
