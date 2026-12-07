@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.2.0 · 7 grudnia 2026
+
+- Osobne widoki pulpitu, ocen, wiadomości, ogłoszeń, frekwencji, powiadomień i ustawień.
+- Pulpit pokazuje do 12 najnowszych wpisów z podziałem na dni. Etykieta i kolor wskazują rodzaj wpisu.
+- Przycisk **Napisz w LIBRUS** otwiera oficjalną skrzynkę. Użytkownik wybiera odbiorcę i wysyła wiadomość w portalu zgodnie z uprawnieniami konta.
+
 ## 1.1.0 · 7 grudnia 2026
 
 - Skrzynka odbiorcza z treścią wiadomości, szczegóły ocen i ogłoszeń oraz rejestr frekwencji.

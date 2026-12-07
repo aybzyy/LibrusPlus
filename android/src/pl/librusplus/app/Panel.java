@@ -59,7 +59,8 @@ public class Panel extends Activity {
     }
     public final class Bridge {
         @JavascriptInterface public boolean started() { return getPreferences(0).getBoolean("started",false); }
-        @JavascriptInterface public void login() { runOnUiThread(() -> openLogin()); }
+        @JavascriptInterface public void login() { runOnUiThread(() -> openPortal(false)); }
+        @JavascriptInterface public void openMailbox() { runOnUiThread(() -> openPortal(true)); }
         @JavascriptInterface public void logout() { runOnUiThread(() -> {
             getSystemService(JobScheduler.class).cancel(Watch.JOB);
             getSharedPreferences("watch",0).edit().clear().commit();
@@ -96,16 +97,16 @@ public class Panel extends Activity {
         super.onRequestPermissionsResult(code,permissions,results);
         if (code == 1 && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) schedule();
     }
-    private void openLogin() {
+    private void openPortal(boolean mailbox) {
         if (loginBox != null) return;
-        Session.clear(this);
+        if (!mailbox) Session.clear(this);
         getPreferences(0).edit().putBoolean("started",true).apply();
         panel.setVisibility(View.GONE);
         loginBox = new LinearLayout(this);
         loginBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(loginBox,-1,-1);
         Button done = new Button(this);
-        done.setText("Wróć do panelu po zalogowaniu");
+        done.setText("Wróć do panelu");
         done.setOnClickListener(v -> closeLogin());
         loginBox.addView(done);
         TextView address = new TextView(this);
@@ -121,7 +122,7 @@ public class Panel extends Activity {
             }
             @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon) { address.setText(Uri.parse(url).getHost()); }
         });
-        loginView.loadUrl("https://synergia.librus.pl/loguj/portalRodzina");
+        loginView.loadUrl(mailbox ? "https://synergia.librus.pl/wiadomosci3" : "https://synergia.librus.pl/loguj/portalRodzina");
     }
     private void closeLogin() {
         CookieManager.getInstance().flush();
@@ -134,7 +135,9 @@ public class Panel extends Activity {
         panel.evaluateJavascript("window.refreshDiary()",null);
     }
     @Override public void onBackPressed() {
-        if (loginBox != null) closeLogin(); else super.onBackPressed();
+        if (loginBox != null) closeLogin();
+        else if (panel.canGoBack()) panel.goBack();
+        else super.onBackPressed();
     }
     @Override public void onDestroy() { pool.shutdownNow(); super.onDestroy(); }
 }

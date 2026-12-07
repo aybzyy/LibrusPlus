@@ -2,14 +2,14 @@
 
 LibrusPlus to niezależny panel ucznia dla dziennika LIBRUS Synergia. Pokazuje ostatnie oceny i ogłoszenia, pozwala przeglądać oceny według przedmiotu i informuje o zmianach. Możesz używać go na komputerze lub jako samodzielnej aplikacji na Androida.
 
-**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.1.0](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
+**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.2.0](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
 
 **[Otwórz stronę LibrusPlus](https://aybzyy.github.io/LibrusPlus/)**. Na komputerze uruchom aktualny lokalny serwer, wybierz **Otwórz mój dziennik**. Panel i oceny otwierają się pod adresem lokalnym.
 
 ## Na telefonie
 
 1. Pobierz i otwórz plik `LibrusPlus.apk`. Jeśli Android zapyta o instalację z tego źródła, sprawdź nazwę pobranego pliku i potwierdź instalację.
-2. Uruchom aplikację, wybierz **Zaloguj przez LIBRUS** i zaloguj się na stronie dziennika. Następnie wybierz **Wróć do panelu po zalogowaniu**.
+2. Uruchom aplikację, wybierz **Zaloguj przez LIBRUS** i zaloguj się na stronie dziennika. Następnie wybierz **Wróć do panelu**.
 3. Aby otrzymywać informacje o zmianach ocen przy zamkniętym panelu, włącz powiadomienia systemowe. Telefon łączy się z dziennikiem bezpośrednio.
 
 ## Na komputerze
@@ -56,6 +56,8 @@ Projekt korzysta z nieoficjalnej integracji z Synergią. Dostępne dane zależą
 Własny APK zbudujesz na Linuksie z JDK 21, Android SDK Platform 35 i Build Tools 35.0.0. Ustaw `ANDROID_HOME` na katalog SDK i uruchom `./android/build.sh`. Wynikiem jest `public/LibrusPlus.apk`. Skrypt podpisuje pakiet kluczem deweloperskim. Zachowaj swój klucz poza repozytorium i używaj go do podpisywania kolejnych aktualizacji swojej kompilacji.
 
 ## Szczegóły wpisów
+
+W menu wybierz interesujący Cię widok. Pulpit grupuje do 12 najnowszych wpisów według dnia. W sekcji **Wiadomości** przycisk **Napisz w LIBRUS** otwiera oficjalną skrzynkę, w której możesz wybrać nauczyciela i wysłać wiadomość, jeśli konto ma odpowiednie uprawnienia. Portal może poprosić o zalogowanie.
 
 Kliknij ocenę lub ogłoszenie, aby zobaczyć jego opis, autora i daty dostępne w Synergii. Zakładka **Wiadomości** pokazuje skrzynkę odbiorczą, nadawcę, treść, datę wysłania i nazwy załączników. Otwarcie wiadomości pobiera jej szczegóły. Przycisk **Starsze wiadomości** wczytuje kolejną stronę.
 
