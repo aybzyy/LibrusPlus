@@ -82,7 +82,12 @@ public class Panel extends Activity {
             pool.execute(() -> {
                 String result = "null", error = "null";
                 try { result = DiaryApi.read(Panel.this,endpoint).toString(); }
-                catch (Exception e) { error = JSONObject.quote("LOGIN".equals(e.getMessage()) ? "LOGIN" : "Nie udało się odczytać danych z LIBRUS."); }
+                catch (Exception e) {
+                    String reason = e.getMessage();
+                    if (Arrays.asList("LOGIN","NO_SESSION","ACCESS_DENIED","Zapisana sesja jest chwilowo niedostępna.").contains(reason))
+                        error = JSONObject.quote(reason);
+                    else error = JSONObject.quote("Nie udało się odczytać danych z LIBRUS.");
+                }
                 String js = "window.phoneResult("+id+","+result+","+error+")";
                 runOnUiThread(() -> { if (!isDestroyed()) panel.evaluateJavascript(js,null); });
             });

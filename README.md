@@ -2,7 +2,7 @@
 
 LibrusPlus to niezależny panel ucznia dla dziennika LIBRUS Synergia. Pokazuje ostatnie oceny i ogłoszenia, pozwala przeglądać oceny według przedmiotu i informuje o zmianach. Możesz używać go na komputerze lub jako samodzielnej aplikacji na Androida.
 
-**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.2.1](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
+**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.2.2](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
 
 **[Otwórz stronę LibrusPlus](https://aybzyy.github.io/LibrusPlus/)**. Na komputerze uruchom aktualny lokalny serwer, wybierz **Otwórz mój dziennik**. Panel i oceny otwierają się pod adresem lokalnym.
 

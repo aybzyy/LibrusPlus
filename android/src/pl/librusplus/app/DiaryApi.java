@@ -23,7 +23,7 @@ final class DiaryApi {
         String cookie = jar.getCookie(address);
         boolean usingBackup = cookie == null || cookie.isEmpty();
         if (usingBackup) cookie = Session.load(ctx);
-        if (cookie == null || cookie.isEmpty()) throw new IOException(endpoint.equals("Me") ? "LOGIN" : "Brak sesji modułu.");
+        if (cookie == null || cookie.isEmpty()) throw new IOException(endpoint.equals("Me") ? "NO_SESSION" : "Brak sesji modułu.");
         try {
             JSONObject result = get(ctx,address,cookie,epoch);
             if (endpoint.equals("Me") && result.optJSONObject("Me") != null && !usingBackup) {
@@ -40,9 +40,9 @@ final class DiaryApi {
         }
     }
 
-    private static void acceptCookies(Context ctx,HttpsURLConnection con,int epoch) {
+    private static boolean acceptCookies(Context ctx,HttpsURLConnection con,int epoch) {
         synchronized (Session.class) {
-            if (epoch != Session.generation()) return;
+            if (epoch != Session.generation()) return false;
             CookieManager jar = CookieManager.getInstance();
             String address = con.getURL().toString();
             String base = "https://synergia.librus.pl/gateway/api/2.0/";
@@ -55,8 +55,12 @@ final class DiaryApi {
             }
             if (changed) {
                 jar.flush();
-                if (!Objects.equals(before,jar.getCookie(base))) Session.forgetBackup(ctx,epoch);
+                if (!Objects.equals(before,jar.getCookie(base))) {
+                    Session.forgetBackup(ctx,epoch);
+                    return true;
+                }
             }
+            return false;
         }
     }
 
@@ -108,12 +112,13 @@ final class DiaryApi {
             con.setRequestProperty("Cookie",cookie);
             con.setRequestProperty("Accept","application/json");
             int status = con.getResponseCode();
-            acceptCookies(ctx,con,epoch);
+            boolean rotated = acceptCookies(ctx,con,epoch);
             String location = con.getHeaderField("Location");
             boolean loginRedirect = status >= 300 && status < 400 && location != null &&
                 isLoginUrl(new URL(new URL(address), location));
-            if (loginRedirect || status == 401 || (status == 403 && address.equals("https://synergia.librus.pl/gateway/api/2.0/Me")))
+            if (loginRedirect || status == 401)
                 throw new IOException("LOGIN");
+            if (status == 403 && address.equals("https://synergia.librus.pl/gateway/api/2.0/Me")) throw new IOException("ACCESS_DENIED");
             if (status != 200) throw new IOException("Błąd połączenia z LIBRUS (" + status + ").");
             if (con.getContentType() == null || !con.getContentType().contains("json"))
                 throw new IOException("Nieoczekiwana odpowiedź dziennika.");
@@ -121,7 +126,12 @@ final class DiaryApi {
                 StringBuilder body = new StringBuilder();
                 String line;
                 while ((line = r.readLine()) != null) body.append(line);
-                return new JSONObject(body.toString());
+                JSONObject json = new JSONObject(body.toString());
+                if (rotated && address.startsWith("https://synergia.librus.pl/gateway/api/2.0/") && !json.has("Error")) {
+                    String current = CookieManager.getInstance().getCookie("https://synergia.librus.pl/gateway/api/2.0/");
+                    if (current != null && !current.isEmpty()) Session.save(ctx,epoch,current);
+                }
+                return json;
             }
         } finally { con.disconnect(); }
     }

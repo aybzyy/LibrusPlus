@@ -35,9 +35,16 @@ final class Session {
         try {
             if (System.currentTimeMillis() > p.getLong("until",0)) { clear(c); return null; }
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE,key(false),new GCMParameterSpec(128,Base64.decode(p.getString("iv",""),Base64.NO_WRAP)));
+            SecretKey storedKey = key(false);
+            if (storedKey == null) { clear(c); return null; }
+            cipher.init(Cipher.DECRYPT_MODE,storedKey,new GCMParameterSpec(128,Base64.decode(p.getString("iv",""),Base64.NO_WRAP)));
             return new String(cipher.doFinal(Base64.decode(p.getString("value",""),Base64.NO_WRAP)),StandardCharsets.UTF_8);
-        } catch (Exception e) { clear(c); return null; }
+        } catch (javax.crypto.AEADBadTagException | android.security.keystore.KeyPermanentlyInvalidatedException | IllegalArgumentException e) {
+            clear(c);
+            return null;
+        } catch (Exception e) {
+            throw new IllegalStateException("Zapisana sesja jest chwilowo niedostępna.",e);
+        }
     }
     static synchronized void save(Context c,int epoch,String cookie) throws Exception {
         if (epoch != generation || cookie == null || cookie.equals(load(c))) return;

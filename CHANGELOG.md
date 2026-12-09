@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.2.2 · 9 grudnia 2026
+
+- Zachowanie zaktualizowanej kopii sesji po udanym odczycie danych dziennika, również gdy serwer zmieni ciasteczka po sprawdzeniu konta.
+- Chwilowy błąd Android Keystore, niepełna odpowiedź konta lub odmowa dostępu HTTP 403 nie usuwają zapisu logowania z powodu samego błędu.
+- Panel rozróżnia brak sesji na urządzeniu, odmowę dostępu i żądanie ponownego logowania przez serwer.
+
 ## 1.2.1 · 9 grudnia 2026
 
 - Android uwzględnia aktualizacje ciasteczek sesji przekazywane w odpowiedziach API.

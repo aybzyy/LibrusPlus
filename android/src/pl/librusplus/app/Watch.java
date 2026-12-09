@@ -31,7 +31,7 @@ public class Watch extends JobService {
                     jobFinished(params,false);
                 });
                 return;
-            } catch (Exception e) { retry = !"LOGIN".equals(e.getMessage()); }
+            } catch (Exception e) { retry = !java.util.Arrays.asList("LOGIN","NO_SESSION","ACCESS_DENIED").contains(e.getMessage()); }
             if (generation == run) jobFinished(params,retry);
         }).start();
         return true;

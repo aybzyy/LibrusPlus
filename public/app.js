@@ -27,7 +27,11 @@ async function request(path) {
     if (path === 'logout') { Phone.logout(); mobileSync = createDiary(); return {state:'offline'}; }
     if (!Phone.started()) return {state:'offline'};
     try { return await mobileSync(mobileRead); }
-    catch (e) { if (e.message === 'LOGIN') return {state:'reauth'}; throw e; }
+    catch (e) {
+      if (e.message === 'LOGIN' || e.message === 'NO_SESSION') return {state:'reauth',reason:e.message};
+      if (e.message === 'ACCESS_DENIED') return {state:'restricted'};
+      throw e;
+    }
   }
   const res = await fetch('/api/' + path,{method:'POST',headers:{'X-Panel':'1'}});
   const result = await res.json();
@@ -153,7 +157,7 @@ function render() {
   el('activityTitle').textContent = {all:'Najnowsze wpisy',grade:'Twoje oceny',notice:'Tablica ogłoszeń',message:'Skrzynka odbiorcza',attendance:'Rejestr frekwencji'}[filter] || '';
   el('login').hidden = online;
   el('login').textContent = hosted ? 'Otwórz mój dziennik' : data.state === 'reauth' ? 'Zaloguj ponownie' : data.state === 'waiting' ? 'Otwórz logowanie ponownie' : 'Zaloguj przez LIBRUS';
-  el('refresh').hidden = !online;
+  el('refresh').hidden = !online && data.state !== 'restricted';
   el('reauth').hidden = !mobile || !online;
   el('logout').hidden = data.state === 'offline';
   el('notify').hidden = !online || (mobile ? Phone.backgroundEnabled() : !('Notification' in window) || Notification.permission !== 'default');
@@ -225,14 +229,14 @@ async function action(path) {
         try { new Notification('LibrusPlus',{body:'Nowe aktualizacje w dzienniku: ' + count,tag:'librusplus'}); } catch {}
       }
     } else {
-      el('status').textContent = hosted ? 'Na komputerze otwórz swój lokalny dziennik. Na Androidzie pobierz APK.' : result.state === 'reauth' ? 'LIBRUS wymaga logowania. W formularzu możesz użyć menedżera haseł telefonu.' : result.state === 'waiting' ? 'Dokończ logowanie w oknie LIBRUS i pozostaw je otwarte. Panel pobierze dane automatycznie.' : 'Konto rozłączone';
+      el('status').textContent = hosted ? 'Na komputerze otwórz swój lokalny dziennik. Na Androidzie pobierz APK.' : result.state === 'restricted' ? 'LIBRUS odmówił dostępu do danych konta (403). Zapis sesji zachowano.' : result.state === 'reauth' ? (result.reason === 'NO_SESSION' ? 'Na urządzeniu brakuje zapisanej sesji LIBRUS.' : 'Serwer LIBRUS wymaga ponownego logowania.') : result.state === 'waiting' ? 'Dokończ logowanie w oknie LIBRUS i pozostaw je otwarte. Panel pobierze dane automatycznie.' : 'Konto rozłączone';
     }
   } catch (e) {
     el('status').textContent = e.message || 'Błąd połączenia z lokalnym serwerem.';
   } finally {
     busy = false;
     for (const id of ['refresh','login','logout']) el(id).disabled = false;
-    if (data.state !== 'reauth') timer = setTimeout(() => action('feed'),data.state === 'waiting' ? 8000 : Number(el('interval').value)*1000);
+    if (!['restricted','reauth'].includes(data.state)) timer = setTimeout(() => action('feed'),data.state === 'waiting' ? 8000 : Number(el('interval').value)*1000);
   }
 }
 if (mobile) el('compose').onclick = event => {
