@@ -12,7 +12,7 @@ export function createDiary() {
   let profile, previous, alerts = [];
   return async function synchronize(read) {
     const me = (await read('Me')).Me;
-    if (!me?.Account?.UserId) throw new Error('LOGIN');
+    if (!me?.Account?.UserId) throw new Error('LIBRUS zwrócił niepełne dane konta. Spróbuj odświeżyć później.');
     const account = [me.Account.UserId, me.User?.Id || me.User?.FirstName, me.Class?.Id].join('-');
     const optional = endpoint => read(endpoint).catch(() => ({}));
     const [grades, subjects, lessons, categories, notices, comments, attendance, types, inbox, users] = await Promise.all([
