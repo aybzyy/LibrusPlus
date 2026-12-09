@@ -1,5 +1,11 @@
 # Historia zmian
 
+## 1.2.1 · 9 grudnia 2026
+
+- Android uwzględnia aktualizacje ciasteczek sesji przekazywane w odpowiedziach API.
+- Błędy serwera i odmowa dostępu do pojedynczego modułu mają osobną obsługę od wygaśnięcia logowania.
+- Oficjalny formularz LIBRUS korzysta z mechanizmu autouzupełniania Androida. Po wygaśnięciu sesji można wybrać zapisane dane w menedżerze haseł.
+
 ## 1.2.0 · 7 grudnia 2026
 
 - Osobne widoki pulpitu, ocen, wiadomości, ogłoszeń, frekwencji, powiadomień i ustawień.

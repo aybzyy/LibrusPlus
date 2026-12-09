@@ -2,7 +2,7 @@
 
 LibrusPlus to niezależny panel ucznia dla dziennika LIBRUS Synergia. Pokazuje ostatnie oceny i ogłoszenia, pozwala przeglądać oceny według przedmiotu i informuje o zmianach. Możesz używać go na komputerze lub jako samodzielnej aplikacji na Androida.
 
-**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.2.0](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
+**[Pobierz APK dla Androida 8+](public/LibrusPlus.apk?raw=true)** · [Zmiany w wersji 1.2.1](CHANGELOG.md) · [Suma kontrolna APK](SHA256SUMS)
 
 **[Otwórz stronę LibrusPlus](https://aybzyy.github.io/LibrusPlus/)**. Na komputerze uruchom aktualny lokalny serwer, wybierz **Otwórz mój dziennik**. Panel i oceny otwierają się pod adresem lokalnym.
 
@@ -41,7 +41,7 @@ Android planuje sprawdzanie ocen w tle w odstępach od 15 minut. Pierwsze sprawd
 
 Logowanie odbywa się w oknie LIBRUS. Wersja komputerowa uruchamia serwer dostępny pod adresem zwrotnym i korzysta z osobnej sesji Chromium. Wersja mobilna przechowuje sesję na urządzeniu. **Rozłącz konto** kończy sesję panelu, a na telefonie wyłącza też sprawdzanie ocen w tle.
 
-Po pierwszej udanej synchronizacji panel zapamiętuje sesję. Na komputerze pliki sesji w `~/.librusplus/sessions` są szyfrowane AES-GCM. Klucz znajduje się w ciasteczku HttpOnly używanego profilu przeglądarki. Na Androidzie dodatkowa kopia sesji API jest szyfrowana kluczem z Android Keystore. Panel nie zapisuje hasła. Sesja może wygasnąć wcześniej po stronie LIBRUS. Publiczna strona otwiera lokalny panel bez przekazywania jej ocen. Na współdzielonym urządzeniu wybierz **Rozłącz konto** po zakończeniu pracy.
+Po pierwszej udanej synchronizacji panel zapamiętuje sesję. Na komputerze pliki sesji w `~/.librusplus/sessions` są szyfrowane AES-GCM. Klucz znajduje się w ciasteczku HttpOnly używanego profilu przeglądarki. Na Androidzie dodatkowa kopia sesji API jest szyfrowana kluczem z Android Keystore. Panel nie zapisuje hasła. Sesja może wygasnąć wcześniej po stronie LIBRUS. Wtedy wybierz **Zaloguj ponownie**. Jeśli masz włączoną usługę autouzupełniania Androida i zapisane dane dla domeny LIBRUS, Twój menedżer haseł może zaproponować ich wypełnienie w oficjalnym formularzu. Dostępność podpowiedzi zależy od menedżera, WebView i formularza. W razie potrzeby możesz też otworzyć formularz z Ustawień. Publiczna strona otwiera lokalny panel bez przekazywania jej ocen. Na współdzielonym urządzeniu wybierz **Rozłącz konto** po zakończeniu pracy.
 
 Projekt korzysta z nieoficjalnej integracji z Synergią. Dostępne dane zależą od uprawnień konta i aktualnego działania usługi. W zgłoszeniach błędów pomiń dane ucznia, login, hasło, pliki cookies i treść prywatnych wpisów.
 

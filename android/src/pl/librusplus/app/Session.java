@@ -47,6 +47,9 @@ final class Session {
             .putString("value",Base64.encodeToString(cipher.doFinal(cookie.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP))
             .putLong("until",System.currentTimeMillis()+30L*86400000).commit();
     }
+    static synchronized void forgetBackup(Context c,int epoch) {
+        if (epoch == generation) prefs(c).edit().clear().commit();
+    }
     static synchronized void clear(Context c) {
         generation++;
         prefs(c).edit().clear().commit();

@@ -32,6 +32,7 @@ public class Panel extends Activity {
         panel = new WebView(this);
         root.addView(panel,-1,-1);
         configure(panel);
+        panel.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         panel.getSettings().setDomStorageEnabled(true);
         panel.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest req) { return true; }
@@ -113,6 +114,7 @@ public class Panel extends Activity {
         loginBox.addView(address);
         loginView = new WebView(this);
         configure(loginView);
+        loginView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
         loginBox.addView(loginView,-1,-1);
         loginView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req) {
@@ -126,6 +128,8 @@ public class Panel extends Activity {
     }
     private void closeLogin() {
         CookieManager.getInstance().flush();
+        android.view.autofill.AutofillManager autofill = getSystemService(android.view.autofill.AutofillManager.class);
+        if (autofill != null && autofill.isEnabled()) autofill.commit();
         root.removeView(loginBox);
         loginBox.removeAllViews();
         loginView.destroy();
